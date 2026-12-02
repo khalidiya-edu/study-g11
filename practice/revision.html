@@ -496,6 +496,9 @@ h2,h3,h4{font-weight:700;color:var(--ink);margin:0}
 .master h3{font-size:24px}.master .row{justify-content:center;margin-top:10px}
 .katex{font-size:1.06em}
 .cmp .katex{font-size:1.18em}
+
+/* embedded in the self-study course: no header, no map link, the course draws its own frame */
+.embed .top,.embed .crumb,.embed .foot{display:none}.embed body{background:#fff}.embed #main{margin:0;border-radius:0;box-shadow:none;max-width:none;padding:14px 18px 24px}
 </style></head><body>
 <header class="top"><a href="#" id="home">Revision<small>Term 1 · Skill practice</small></a><span class="who">Mr. Yousef Al Yousef</span><button id="reset" type="button">Reset scores</button></header>
 <main id="main"></main>
@@ -1194,7 +1197,10 @@ window.SKILLS = function (H) {
   var APP = window.APP, BOOK = window.BOOK, SK = [];
   var KEY = "skillprac_" + APP.key + "_v1", S = {};
   try { S = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { S = {}; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  var EMBED = !!window.__EMB || /[?&]embed/.test(location.search);
+  if (EMBED) document.documentElement.className += " embed";
+  function tell(m) { if (EMBED) try { parent.postMessage(m, "*"); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} tell({ sp: 1, key: APP.key, S: S }); }
   function st(id) { return S[id] || (S[id] = { sc: 0, n: 0, bi: 0, t: 0, best: 0 }); }
 
   /* ---------- seeded random ---------- */
@@ -1520,7 +1526,7 @@ window.SKILLS = function (H) {
     var box = $("#qbox");
     box.insertAdjacentHTML("beforeend", '<div class="master"><div class="star">★</div><h3>You mastered ' + cur.id + "!</h3><p>" + cur.title + '</p><div class="row"><button class="go" id="more">Keep practising</button> <button class="go alt" id="map">Next skill</button></div></div>');
     $("#more").onclick = next;
-    $("#map").onclick = function () { var i = SK.indexOf(cur); if (SK[i + 1]) open(SK[i + 1].id); else home(); };
+    $("#map").onclick = function () { if (EMBED) return tell({ sp: "next", id: cur.id }); var i = SK.indexOf(cur); if (SK[i + 1]) open(SK[i + 1].id); else home(); };
   }
 
   document.addEventListener("keydown", function (e) { if (e.key === "Enter" && $("#gotit") && document.activeElement && !document.activeElement.classList.contains("inp")) { e.preventDefault(); $("#gotit").click(); } });
@@ -1534,8 +1540,9 @@ window.SKILLS = function (H) {
     clearTimeout(armed); armed = 0; b.textContent = "Reset scores"; S = {}; save(); home();
   });
   $("#home").onclick = function (e) { e.preventDefault(); home(); };
-  var h0 = location.hash.slice(1).replace(/-/g, ".");
+  var h0 = (window.__H || location.hash.slice(1)).replace(/-/g, ".");
   if (h0 && SK.some(function (k) { return k.id === h0; })) open(h0); else home();
+  tell({ sp: 1, key: APP.key, S: S, ready: 1 });
 })();
 </script>
 </body></html>
